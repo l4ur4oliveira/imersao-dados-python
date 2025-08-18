@@ -38,11 +38,11 @@ df_filtered = df[
     (df['company_size'].isin(selected_company_sizes))
 ]
 
-# --- Conteúdo Principal ---
+# --- Main content ---
 st.title("🎲 Dashboard - Salary in Data Science")
 st.markdown("Explore salary data in Data Science field over recent years. Use the filters on the left to refine your analysis.")
 
-# --- Métricas Principais (KPIs) ---
+# --- Main KPIs ---
 st.subheader("General (Annual salary in USD)")
 
 if not df_filtered.empty:
@@ -60,3 +60,77 @@ col3.metric("Total records", f"{total_records:,}")
 col4.metric("Most frequent", job_most_frequent)
 
 st.markdown("---")
+
+# --- Plotly - Visual Analysis ---
+st.subheader("Visual Analysis")
+
+col_graf1, col_graf2 = st.columns(2)
+
+with col_graf1:
+    if not df_filtered.empty:
+        top_jobs = df_filtered.groupby('job')['usd'].mean().nlargest(10).sort_values(ascending=True).reset_index()
+        graphic_jobs = px.bar(
+            top_jobs,
+            x='usd',
+            y='job',
+            orientation='h',
+            title="Top 10 jobs by average salary",
+            labels={'usd': 'Annual average salary (USD)', 'job': ''}
+        )
+        graphic_jobs.update_layout(title_x=0.1, yaxis={'categoryorder':'total ascending'})
+        st.plotly_chart(graphic_jobs, use_container_width=True)
+    else:
+        st.warning("No data.")
+
+with col_graf2:
+    if not df_filtered.empty:
+        graphic_hist = px.histogram(
+            df_filtered,
+            x='usd',
+            nbins=30,
+            title="Annual salary distribution",
+            labels={'usd': 'Salary (USD)', 'count': ''}
+        )
+        graphic_hist.update_layout(title_x=0.1)
+        st.plotly_chart(graphic_hist, use_container_width=True)
+    else:
+        st.warning("No data.")
+
+col_graf3, col_graf4 = st.columns(2)
+
+with col_graf3:
+    if not df_filtered.empty:
+        remote_count = df_filtered['remote'].value_counts().reset_index()
+        remote_count.columns = ['job_type', 'count']
+        graphic_remote = px.pie(
+            remote_count,
+            names='job_type',
+            values='count',
+            title='Proportion of types of work',
+            hole=0.5
+        )
+        graphic_remote.update_traces(textinfo='percent+label')
+        graphic_remote.update_layout(title_x=0.1)
+        st.plotly_chart(graphic_remote, use_container_width=True)
+    else:
+        st.warning("No data.")
+
+with col_graf4:
+    if not df_filtered.empty:
+        df_ds = df_filtered[df_filtered['job'] == 'Data Scientist']
+        mean_ds_country = df_ds.groupby('residence_iso3')['usd'].mean().reset_index()
+        graphic_country = px.choropleth(mean_ds_country,
+            locations='residence_iso3',
+            color='usd',
+            color_continuous_scale='rdylgn',
+            title='Average salary for a Data Scientist by country',
+            labels={'usd': 'Average salary (USD)', 'residence_iso3': 'Country'})
+        graphic_country.update_layout(title_x=0.1)
+        st.plotly_chart(graphic_country, use_container_width=True)
+    else:
+        st.warning("No data.")
+
+# --- Detailed data table ---
+st.subheader("Detailed data table")
+st.dataframe(df_filtered)
+ 
